@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard de Enchente</title>
+  <style>
+    /* Estilo para facilitar a visualização do alerta */
+    .alerta-critico {
+      color: red;
+      font-weight: bold;
+      text-transform: uppercase;
+      animation: blinker 1s linear infinite;
+    }
+
+    @keyframes blinker {
+      50% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Dashboard de Enchente</h1>
+  <div>
+    <h2>Tempo Real (WebSocket): 
+      <span id="ws-data">Aguardando dados...</span>
+    </h2>
+  </div>
+
+  <hr>
+
+  <div>
+    <h3>Histórico (HTTP):</h3>
+    <button onclick="buscarHistorico()">Consultar log via HTTP</button>
+    <pre id="http-data">aguardando...</pre>
+  </div>
+
+  <script>
+    // 1. CONEXÃO WEBSOCKET
+    const socket = new WebSocket('ws://localhost:3000');
+    const displayWebsocket = document.getElementById('ws-data');
+
+    socket.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      
+      // Atualiza o texto na tela
+      displayWebsocket.innerText = `${data.valor} metros (Atualizado às: ${data.timestamp})`;
+
+      // LÓGICA DE EMERGÊNCIA
+      if (data.tipo === "ALERTA_ENCHENTE") {
+        // 1. Mudar a cor para vermelho (via classe CSS)
+        displayWebsocket.className = "alerta-critico";
+        
+        // 2. Exibir Alerta do Navegador
+        // Nota: O alert() trava a execução do JS até ser fechado.
+        alert(`⚠️ PERIGO: Nível da água em ${data.valor}m!`);
+      } else {
+        // Volta ao normal se receber um dado comum (opcional)
+        displayWebsocket.className = "";
+      }
+    };
+
+    // LÓGICA HTTP (Corrigido o espaço na URL e o protocolo para http)
+    async function buscarHistorico() {
+      try {
+        const response = await fetch('http://localhost:3000/historico');
+        const data = await response.json();
+        document.getElementById('http-data').innerText = JSON.stringify(data, null, 2);
+      } catch (error) {
+        console.error("Erro ao buscar histórico:", error);
+      }
+    }
+  </script>
+</body>
+</html>
